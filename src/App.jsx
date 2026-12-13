@@ -1,30 +1,25 @@
-import { useState, useEffect } from "react";
-import { supabase } from "./utils/supabase";
-import HomeSection from "./components/HomeSection";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Layout from "./components/Layout";
+import Home from "./pages/Home";
+import Materi from "./pages/Materi";
+import MateriDetail from "./pages/MateriDetail";
+import Video from "./pages/Video";
+import Profil from "./pages/Profil";
+import Admin from "./pages/Admin";
 
 export default function App() {
-  const [todos, setTodos] = useState([]);
-
-  useEffect(() => {
-    async function getTodos() {
-      const { data: todos } = await supabase.from("todos").select();
-
-      if (todos) {
-        setTodos(todos);
-      }
-    }
-
-    getTodos();
-  }, []);
-
   return (
-    <>
-      <HomeSection />
-      <ul>
-        {todos.map((todo) => (
-          <li key={todo.id}>{todo.name}</li>
-        ))}
-      </ul>
-    </>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/materi" element={<Materi />} />
+          <Route path="/materi/:id" element={<MateriDetail />} />
+          <Route path="/video" element={<Video />} />
+          <Route path="/profil" element={<Profil />} />
+          <Route path="/admin" element={<Admin />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
