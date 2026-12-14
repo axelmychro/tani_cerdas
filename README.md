@@ -1,5 +1,20 @@
 # Tani Cerdas
 
+## Development
+
+Pnpm is the preferred package manager.
+
+- Web preview with vite:
+
+  ```sh
+  pnpm dev
+  ```
+
+- REST API with Fastify and database with SQLite:
+  ```sh
+  pnpm watch
+  ```
+
 ## Tech Stack
 
 - [Vite](https://vite.dev/)
