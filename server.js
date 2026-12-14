@@ -19,6 +19,13 @@ isDevEnv
 const db = new Database(`${localPackage.name}.db`, {
   verbose: isDevEnv ? console.log : undefined
 });
+db.pragma("foreign_keys = ON");
+
+const schemaSql = fs.readFileSync(
+  new URL("./schema.sql", import.meta.url),
+  "utf8"
+);
+db.exec(schemaSql);
 
 /*
  * REST API
