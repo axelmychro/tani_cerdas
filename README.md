@@ -1,10 +1,11 @@
 # Tani Cerdas
 
-## Packages used
+## Tech Stack
 
-- Fastify
-- React
-  - React Router
-- Eslint
-- Tailwind CSS
-- Vite
+- [Vite](https://vite.dev/)
+- [React](https://react.dev/)
+- [React Router](https://reactrouter.com/)
+- [Fastify](https://fastify.dev/)
+- [SQLite](https://www.sqlite.org/)
+- [Tailwind CSS](https://tailwindcss.com/)
+- [ESLint](https://eslint.org/)
