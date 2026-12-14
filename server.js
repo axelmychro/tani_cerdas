@@ -2,15 +2,23 @@ import fs from "node:fs";
 import Database from "better-sqlite3";
 import Fastify from "fastify";
 
-const local_package = JSON.parse(
+const localPackage = JSON.parse(
   fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")
 );
+
+const isDevEnv = process.env.NODE_DEV === "1";
+
+isDevEnv
+  ? console.log("Hello, world. This is a development environment.")
+  : null;
 
 /*
  * Database
  */
 
-const db = new Database(`${local_package.name}.db`, { verbose: console.log });
+const db = new Database(`${localPackage.name}.db`, {
+  verbose: isDevEnv ? console.log : undefined
+});
 
 /*
  * REST API

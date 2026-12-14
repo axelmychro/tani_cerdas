@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "watch": "node --watch server.js",
+    "watch": "NODE_DEV=1 node --watch server.js",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
