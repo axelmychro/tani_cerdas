@@ -1,48 +1,44 @@
-import fs from "node:fs";
-import Database from "better-sqlite3";
 import Fastify from "fastify";
+import cors from "@fastify/cors";
+import database from "./database.js";
 
-const localPackage = JSON.parse(
-  fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")
-);
+import authRoutes from "./routes/auth.js";
+import coursesRoutes from "./routes/courses.js";
+import videosRoutes from "./routes/videos.js";
 
 const isDevEnv = process.env.NODE_DEV === "1";
 
-isDevEnv
-  ? console.log("Hello, world. This is a development environment.")
-  : null;
-
-/*
- * Database
- */
-
-const db = new Database(`${localPackage.name}.db`, {
-  verbose: isDevEnv ? console.log : undefined
-});
-db.pragma("foreign_keys = ON");
-
-const schemaSql = fs.readFileSync(
-  new URL("./schema.sql", import.meta.url),
-  "utf8"
-);
-db.exec(schemaSql);
-
-/*
- * REST API
- */
+if (isDevEnv) {
+  console.log("Hello, world. This is a development environment.");
+}
 
 const fastify = Fastify({
   logger: true
 });
-// Declare a route
-fastify.get("/", function (request, reply) {
-  reply.send({ hello: "world" });
+
+await fastify.register(cors, {
+  origin: isDevEnv ? true : ["http://localhost:5173"]
 });
-// Run the server!
+
+fastify.get("/api/health", function (request, reply) {
+  const row = database.prepare("SELECT 1 AS ok").get();
+  reply.send({ status: "ok", db: row?.ok === 1 });
+});
+
+await fastify.register(authRoutes, { database });
+await fastify.register(coursesRoutes, { database });
+await fastify.register(videosRoutes, { database });
+
+fastify.get("/", function (request, reply) {
+  reply.send({ environment: isDevEnv ? "development" : "production" });
+});
+
 fastify.listen({ port: 7457 }, function (err, address) {
   if (err) {
     fastify.log.error(err);
     process.exit(1);
   }
-  // Server is now listening on ${address}
+  if (isDevEnv) {
+    fastify.log.info(`Server listening at ${address}`);
+  }
 });
