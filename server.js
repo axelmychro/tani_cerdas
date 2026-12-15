@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import database from "./database.js";
 import coursesRoutes from "./routes/courses.js";
+import videosRoutes from "./routes/videos.js";
 
 const isDevEnv = process.env.NODE_DEV === "1";
 
@@ -17,11 +18,19 @@ await fastify.register(cors, {
   origin: isDevEnv ? true : ["http://localhost:5173"]
 });
 
-await fastify.register(coursesRoutes, { database });
-
-fastify.get("/", function (request, reply) {
-  reply.send({ hello: "world" });
+fastify.get("/api/health", function (request, reply) {
+  const row = database.prepare("SELECT 1 AS ok").get();
+  reply.send({ status: "ok", db: row?.ok === 1 });
 });
+
+await fastify.register(coursesRoutes, { database });
+await fastify.register(videosRoutes, { database });
+
+if (isDevEnv) {
+  fastify.get("/", function (request, reply) {
+    reply.send({ hello: "world" });
+  });
+}
 
 fastify.listen({ port: 7457 }, function (err, address) {
   if (err) {
