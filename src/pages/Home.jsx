@@ -3,7 +3,7 @@ import SectionHeader from "../components/SectionHeader";
 import ArticleCard from "../components/ArticleCard";
 import VideoCard from "../components/VideoCard";
 import { categories, articles, videos } from "../data/content";
-import RiceIllustration from "../components/RiceIllustration";
+import heroSawah from "../assets/hero-sawah.png";
 
 export default function Home() {
   return (
@@ -23,7 +23,13 @@ export default function Home() {
               <Link to="/materi" className="rounded-full bg-maroon px-7 py-3.5 text-center font-semibold text-cream hover:bg-maroon-dark">Mulai Belajar</Link>
             </div>
           </div>
-          <div className="overflow-hidden rounded-3xl shadow-xl shadow-brand-800/15"><RiceIllustration className="aspect-[4/3] w-full" /></div>
+          <div className="overflow-hidden rounded-3xl shadow-xl shadow-brand-800/15">
+            <img
+              src={heroSawah}
+              alt="Suasana persawahan di Deli Serdang"
+              className="aspect-[4/3] w-full object-cover"
+            />
+          </div>
         </div>
       </section>
 
