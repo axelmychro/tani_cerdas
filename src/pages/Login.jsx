@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, register } from "../lib/auth";
 
 const ROLES = [
@@ -21,6 +21,7 @@ const labelClass = "mb-1.5 block text-sm font-bold text-brand-900";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [mode, setMode] = useState("masuk");
   const [role, setRole] = useState("petani");
   const [form, setForm] = useState({
@@ -79,7 +80,9 @@ export default function Login() {
         navigate("/profil");
       } else {
         const user = await login(form);
-        navigate(user.role === "penyuluh" ? "/admin" : "/profil");
+        const from = location.state?.from;
+        const fromAllowed = from && (from !== "/admin" || user.role === "penyuluh");
+        navigate(fromAllowed ? from : user.role === "penyuluh" ? "/admin" : "/profil");
       }
     } catch (err) {
       setError(err.message);

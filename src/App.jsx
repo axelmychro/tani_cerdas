@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
 import Materi from "./pages/Materi";
 import MateriDetail from "./pages/MateriDetail";
@@ -17,8 +18,22 @@ export default function App() {
           <Route path="/materi" element={<Materi />} />
           <Route path="/materi/:id" element={<MateriDetail />} />
           <Route path="/video" element={<Video />} />
-          <Route path="/profil" element={<Profil />} />
-          <Route path="/admin" element={<Admin />} />
+          <Route
+            path="/profil"
+            element={
+              <ProtectedRoute>
+                <Profil />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute roles={["penyuluh"]}>
+                <Admin />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/login" element={<Login />} />
         </Route>
       </Routes>

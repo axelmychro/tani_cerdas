@@ -28,6 +28,12 @@ export default function Navbar() {
   const linkClass = ({ isActive }) =>
     `text-sm font-semibold transition-colors ${isActive ? "text-maroon" : "text-brand-700 hover:text-maroon"}`;
 
+  const visibleLinks = links.filter((l) => {
+    if (l.to === "/profil") return Boolean(user);
+    if (l.to === "/admin") return user?.role === "penyuluh" && user?.status === "terverifikasi";
+    return true;
+  });
+
   const profilePath = user?.role === "penyuluh" ? "/admin" : "/profil";
   const initials = user
     ? user.name
@@ -58,7 +64,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex">
-          {links.map((l) => (
+          {visibleLinks.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
               {l.label}
             </NavLink>
@@ -109,7 +115,7 @@ export default function Navbar() {
 
       {open && (
         <nav className="flex flex-col gap-1 border-t border-brand-800/10 px-5 py-3 lg:hidden">
-          {links.map((l) => (
+          {visibleLinks.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
