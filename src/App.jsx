@@ -6,6 +6,7 @@ import MateriDetail from "./pages/MateriDetail";
 import Video from "./pages/Video";
 import Profil from "./pages/Profil";
 import Admin from "./pages/Admin";
+import Login from "./pages/Login";
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/video" element={<Video />} />
           <Route path="/profil" element={<Profil />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/login" element={<Login />} />
         </Route>
       </Routes>
     </BrowserRouter>
