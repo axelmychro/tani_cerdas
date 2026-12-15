@@ -54,3 +54,19 @@ export async function login({ email, password }) {
 
   return startSession(data.user);
 }
+
+export async function deleteAccount({ email, password }) {
+  const res = await fetch(`${API_BASE}/api/auth/account`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Gagal menghapus akun.");
+  }
+
+  logout();
+  return data;
+}
