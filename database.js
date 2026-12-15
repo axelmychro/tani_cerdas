@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 
 const localPackage = JSON.parse(
   fs.readFileSync(new URL("./package.json", import.meta.url), "utf8")
@@ -7,16 +7,20 @@ const localPackage = JSON.parse(
 
 const isDevEnv = process.env.NODE_DEV === "1";
 
-const database = new Database(`${localPackage.name}.db`, {
-  verbose: isDevEnv ? console.log : undefined
+const database = new DatabaseSync(`${localPackage.name}.db`, {
+  timeout: 5000
 });
 
-database.pragma("foreign_keys = ON");
+database.exec("PRAGMA foreign_keys = ON;");
 
 const schemaSql = fs.readFileSync(
   new URL("./schema.sql", import.meta.url),
   "utf8"
 );
 database.exec(schemaSql);
+
+if (isDevEnv) {
+  console.log(`SQLite ready via node:sqlite -> ${localPackage.name}.db`);
+}
 
 export default database;
