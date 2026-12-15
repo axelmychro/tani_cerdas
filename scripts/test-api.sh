@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://127.0.0.1:7457}"
+BASE_URL="${BASE_URL:-http://localhost:7457}"
 HAS_JQ=0
 if command -v jq >/dev/null 2>&1; then
 	HAS_JQ=1
@@ -15,6 +15,28 @@ pretty() {
 		echo ""
 	fi
 }
+
+extract_id() {
+	if [ "$HAS_JQ" -eq 1 ]; then
+		jq -r '.data.id // empty'
+	else
+		node -e "const fs = require('node:fs'); const d = JSON.parse(fs.readFileSync(0, 'utf8')); console.log(d?.data?.id ?? '');"
+	fi
+}
+
+COURSE_ID=""
+VIDEO_ID=""
+
+cleanup() {
+	set +e
+	if [ -n "${COURSE_ID:-}" ]; then
+		curl -sS -X DELETE "$BASE_URL/api/courses/$COURSE_ID" >/dev/null 2>&1
+	fi
+	if [ -n "${VIDEO_ID:-}" ]; then
+		curl -sS -X DELETE "$BASE_URL/api/videos/$VIDEO_ID" >/dev/null 2>&1
+	fi
+}
+trap cleanup EXIT
 
 echo "=== 1. Root & Health Check ==="
 curl -sS "$BASE_URL/" | pretty
@@ -35,12 +57,7 @@ CREATE_COURSE_RES=$(curl -sS -X POST "$BASE_URL/api/courses" \
     "status": "published"
   }')
 echo "$CREATE_COURSE_RES" | pretty
-
-if [ "$HAS_JQ" -eq 1 ]; then
-	COURSE_ID=$(echo "$CREATE_COURSE_RES" | jq -r '.data.id // empty')
-else
-	COURSE_ID=$(echo "$CREATE_COURSE_RES" | sed -n 's/.*"id":\([0-9]*\).*/\1/p' | head -n1)
-fi
+COURSE_ID=$(echo "$CREATE_COURSE_RES" | extract_id)
 echo "Created Course ID: ${COURSE_ID:-unknown}"
 
 echo "=== 4. GET Course by Slug & Query Filter ==="
@@ -58,6 +75,7 @@ if [ -n "${COURSE_ID:-}" ]; then
 
 	echo "=== 6. DELETE Course ($COURSE_ID) ==="
 	curl -sS -X DELETE "$BASE_URL/api/courses/$COURSE_ID" | pretty
+	COURSE_ID=""
 fi
 
 echo "=== 7. GET Videos (Awal) ==="
@@ -76,12 +94,7 @@ CREATE_VIDEO_RES=$(curl -sS -X POST "$BASE_URL/api/videos" \
     "is_published": 1
   }')
 echo "$CREATE_VIDEO_RES" | pretty
-
-if [ "$HAS_JQ" -eq 1 ]; then
-	VIDEO_ID=$(echo "$CREATE_VIDEO_RES" | jq -r '.data.id // empty')
-else
-	VIDEO_ID=$(echo "$CREATE_VIDEO_RES" | sed -n 's/.*"id":\([0-9]*\).*/\1/p' | head -n1)
-fi
+VIDEO_ID=$(echo "$CREATE_VIDEO_RES" | extract_id)
 echo "Created Video ID: ${VIDEO_ID:-unknown}"
 
 if [ -n "${VIDEO_ID:-}" ]; then
@@ -95,6 +108,7 @@ if [ -n "${VIDEO_ID:-}" ]; then
 
 	echo "=== 10. DELETE Video ($VIDEO_ID) ==="
 	curl -sS -X DELETE "$BASE_URL/api/videos/$VIDEO_ID" | pretty
+	VIDEO_ID=""
 fi
 
 echo "=== Selesai ==="
