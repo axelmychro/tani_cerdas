@@ -1,6 +1,8 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import database from "./database.js";
+
+import authRoutes from "./routes/auth.js";
 import coursesRoutes from "./routes/courses.js";
 import videosRoutes from "./routes/videos.js";
 
@@ -23,14 +25,13 @@ fastify.get("/api/health", function (request, reply) {
   reply.send({ status: "ok", db: row?.ok === 1 });
 });
 
+await fastify.register(authRoutes, { database });
 await fastify.register(coursesRoutes, { database });
 await fastify.register(videosRoutes, { database });
 
-if (isDevEnv) {
-  fastify.get("/", function (request, reply) {
-    reply.send({ hello: "world" });
-  });
-}
+fastify.get("/", function (request, reply) {
+  reply.send({ environment: isDevEnv ? "development" : "production" });
+});
 
 fastify.listen({ port: 7457 }, function (err, address) {
   if (err) {
