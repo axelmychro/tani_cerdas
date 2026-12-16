@@ -255,7 +255,7 @@ export default function Login() {
               />
               <span>
                 Saya menyetujui{" "}
-                <Link to="/etika-privasi" className="font-bold text-maroon underline">
+                <Link to="/etika-privasi" target="_blank" rel="noreferrer" className="font-bold text-maroon underline">
                   Kode Etik &amp; Kebijakan Privasi Data
                 </Link>
                 . Saya memahami bahwa data petani Deli Serdang, seperti lokasi lahan dan progres belajar, hanya

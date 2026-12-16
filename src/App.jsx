@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
@@ -8,6 +8,7 @@ import Video from "./pages/Video";
 import Profil from "./pages/Profil";
 import Admin from "./pages/Admin";
 import Login from "./pages/Login";
+import EtikaPrivasi from "./pages/EtikaPrivasi";
 
 export default function App() {
   return (
@@ -35,6 +36,8 @@ export default function App() {
             }
           />
           <Route path="/login" element={<Login />} />
+          <Route path="/etika-privasi" element={<EtikaPrivasi />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -13,8 +13,21 @@ export default function Footer() {
         <div>
           <p className="text-sm font-bold uppercase tracking-wider text-gold">Jelajahi</p>
           <ul className="mt-4 space-y-2 text-sm text-cream/85">
-            <li><Link to="/materi" className="hover:text-white">Materi</Link></li>
-            <li><Link to="/video" className="hover:text-white">Video</Link></li>
+            <li>
+              <Link to="/materi" className="hover:text-white">
+                Materi
+              </Link>
+            </li>
+            <li>
+              <Link to="/video" className="hover:text-white">
+                Video
+              </Link>
+            </li>
+            <li>
+              <Link to="/etika-privasi" className="hover:text-white">
+                Kode Etik &amp; Privasi Data
+              </Link>
+            </li>
           </ul>
         </div>
         <div>
