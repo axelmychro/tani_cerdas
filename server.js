@@ -5,6 +5,7 @@ import database from "./database.js";
 import authRoutes from "./routes/auth.js";
 import coursesRoutes from "./routes/courses.js";
 import videosRoutes from "./routes/videos.js";
+import statsRoutes from "./routes/stats.js";
 
 const isDevEnv = process.env.NODE_DEV === "1";
 
@@ -28,6 +29,7 @@ fastify.get("/api/health", function (request, reply) {
 await fastify.register(authRoutes, { database });
 await fastify.register(coursesRoutes, { database });
 await fastify.register(videosRoutes, { database });
+await fastify.register(statsRoutes, { database });
 
 fastify.get("/", function (request, reply) {
   reply.send({ environment: isDevEnv ? "development" : "production" });

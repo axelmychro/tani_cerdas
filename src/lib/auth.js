@@ -1,4 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_URL;
+const API_BASE = (
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:7457"
+).replace(/\/+$/, "");
 const SESSION_KEY = "taniCerdas.session";
 export const AUTH_EVENT = "tani-cerdas:auth-changed";
 

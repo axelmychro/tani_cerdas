@@ -93,6 +93,16 @@ export default async function authRoutes(fastify, options) {
     });
   });
 
+  fastify.get("/api/users", function (request, reply) {
+    const rows = database
+      .prepare(
+        "SELECT id, name, email, role, created_at FROM users ORDER BY id ASC"
+      )
+      .all();
+
+    return reply.send({ data: rows });
+  });
+
   fastify.post("/api/auth/login", function (request, reply) {
     const { email, password } = request.body ?? {};
 
