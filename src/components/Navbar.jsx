@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { AUTH_EVENT, getSession, logout } from "../lib/auth";
+import logo from '../assets/logo-tani-cerdas.png'
 
 const links = [
   { to: "/", label: "Beranda", end: true },
@@ -54,9 +55,13 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-brand-800/10 bg-cream/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <Link to="/" className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-800 text-sm font-extrabold text-cream">
-            TC
-          </span>
+          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full">
+            <img
+              src={logo}
+              alt="Tani Cerdas"
+              className="!h-full !w-full rounded-full object-cover"
+            />
+          </div>
           <span className="leading-tight">
             <span className="block text-base font-extrabold tracking-tight text-brand-900">TANI CERDAS</span>
             <span className="block text-xs text-brand-700">Deli Serdang</span>
