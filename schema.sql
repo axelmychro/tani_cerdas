@@ -32,3 +32,18 @@ CREATE TABLE IF NOT EXISTS videos (
   author_id INTEGER REFERENCES users (id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  slug TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Kategori bawaan
+INSERT OR IGNORE INTO categories (name, slug) VALUES
+  ('Pengolahan Lahan & Air', 'pengolahan-lahan-air'),
+  ('Pemupukan Berimbang', 'pemupukan-berimbang'),
+  ('Pengendalian Hama & Penyakit', 'pengendalian-hama-penyakit'),
+  ('Panen & Pasca-Panen', 'panen-pasca-panen'
+);

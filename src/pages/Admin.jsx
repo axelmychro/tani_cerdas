@@ -3,24 +3,6 @@ import { useEffect, useState } from "react";
 const API_BASE = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:7457"
 ).replace(/\/+$/, "");
-const CATEGORIES_STORAGE_KEY = "taniCerdas.categories";
-
-const DEFAULT_CATEGORIES = [
-  "Pengolahan Lahan & Air",
-  "Pemupukan Berimbang",
-  "Pengendalian Hama & Penyakit",
-  "Panen & Pasca-Panen"
-];
-
-function loadCategories() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CATEGORIES_STORAGE_KEY));
-    if (Array.isArray(saved) && saved.length > 0) return saved;
-  } catch {
-    // abaikan error parse
-  }
-  return DEFAULT_CATEGORIES;
-}
 
 function toSlug(text) {
   return String(text ?? "")
@@ -32,8 +14,11 @@ function toSlug(text) {
 }
 
 export default function Admin() {
-  const [categories, setCategories] = useState(loadCategories);
+  const [categories, setCategories] = useState([]);
+  const [categoryRows, setCategoryRows] = useState([]);
   const [newCategory, setNewCategory] = useState("");
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [editingCategoryName, setEditingCategoryName] = useState("");
   const [activeTab, setActiveTab] = useState("courses");
 
   const [stats, setStats] = useState(null);
@@ -72,58 +57,136 @@ export default function Admin() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  function saveCategories(nextList) {
-    setCategories(nextList);
-    localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(nextList));
+  async function loadCategories() {
+    const res = await fetch(`${API_BASE}/api/categories`);
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(data.error || "Gagal memuat kategori.");
+    }
+
+    const rows = data.data ?? [];
+
+    setCategoryRows(rows);
+    setCategories(rows.map((item) => item.name));
+
+    return rows;
   }
 
-  function handleAddCategory(e) {
+  async function handleAddCategory(e) {
     e.preventDefault();
     setError("");
     setNotice("");
+
     const trimmed = newCategory.trim();
     if (!trimmed) return;
-    if (categories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
-      setError("Kategori tersebut sudah ada.");
-      return;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed })
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menambahkan kategori.");
+      }
+
+      await loadCategories();
+      setNewCategory("");
+      setNotice("Kategori berhasil ditambahkan.");
+    } catch (err) {
+      setError(err.message);
     }
-    const next = [...categories, trimmed];
-    saveCategories(next);
-    setNewCategory("");
-    setNotice("Kategori ditambahkan.");
   }
 
-  function handleRemoveCategory(target) {
+  async function handleEditCategory(e) {
+    e.preventDefault();
     setError("");
     setNotice("");
-    if (categories.length <= 1) {
-      setError("Minimal harus ada satu kategori.");
+
+    if (!editingCategory) return;
+
+    const trimmed = editingCategoryName.trim();
+
+    if (!trimmed) {
+      setError("Nama kategori wajib diisi.");
       return;
     }
-    const next = categories.filter((c) => c !== target);
-    saveCategories(next);
-    setNotice("Kategori dihapus.");
+
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/categories/${editingCategory.id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: trimmed })
+        }
+      );
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal mengedit kategori.");
+      }
+
+      await loadCategories();
+      setEditingCategory(null);
+      setEditingCategoryName("");
+      setNotice("Kategori berhasil diperbarui.");
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleRemoveCategory(id) {
+    setError("");
+    setNotice("");
+
+    if (!window.confirm("Yakin ingin menghapus kategori ini?")) return;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/categories/${id}`, {
+        method: "DELETE"
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menghapus kategori.");
+      }
+
+      await loadCategories();
+      setNotice("Kategori berhasil dihapus.");
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function loadAll() {
     setLoading(true);
     setError("");
     try {
-      const [statsRes, coursesRes, videosRes, usersRes] = await Promise.all([
-        fetch(`${API_BASE}/api/stats`),
-        fetch(`${API_BASE}/api/courses`),
-        fetch(`${API_BASE}/api/videos`),
-        fetch(`${API_BASE}/api/users`)
-      ]);
+      const [statsRes, coursesRes, videosRes, usersRes, categoriesRes] =
+        await Promise.all([
+          fetch(`${API_BASE}/api/stats`),
+          fetch(`${API_BASE}/api/courses`),
+          fetch(`${API_BASE}/api/videos`),
+          fetch(`${API_BASE}/api/users`),
+          fetch(`${API_BASE}/api/categories`)
+        ]);
 
-      const [statsJson, coursesJson, videosJson, usersJson] = await Promise.all(
-        [
+      const [statsJson, coursesJson, videosJson, usersJson, categoriesJson] =
+        await Promise.all([
           statsRes.json().catch(() => ({})),
           coursesRes.json().catch(() => ({})),
           videosRes.json().catch(() => ({})),
-          usersRes.json().catch(() => ({}))
-        ]
-      );
+          usersRes.json().catch(() => ({})),
+          categoriesRes.json().catch(() => ({}))
+        ]);
 
       if (!statsRes.ok)
         throw new Error(statsJson.error || "Gagal memuat statistik.");
@@ -133,11 +196,15 @@ export default function Admin() {
         throw new Error(videosJson.error || "Gagal memuat video.");
       if (!usersRes.ok)
         throw new Error(usersJson.error || "Gagal memuat pengguna.");
+      if (!categoriesRes.ok)
+        throw new Error(categoriesJson.error || "Gagal memuat kategori.");
 
       setStats(statsJson.data);
       setCourses(coursesJson.data ?? []);
       setVideos(videosJson.data ?? []);
       setUsers(usersJson.data ?? []);
+      setCategoryRows(categoriesJson.data ?? []);
+      setCategories((categoriesJson.data ?? []).map((item) => item.name));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -741,6 +808,7 @@ export default function Admin() {
               className="border-cream/10 bg-brand-900 space-y-4 rounded-2xl border p-6"
             >
               <h2 className="text-lg font-bold">Tambah Kategori</h2>
+
               <input
                 type="text"
                 required
@@ -749,6 +817,7 @@ export default function Admin() {
                 onChange={(e) => setNewCategory(e.target.value)}
                 className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
               />
+
               <button
                 type="submit"
                 className="bg-gold text-brand-950 rounded-full px-5 py-2.5 text-sm font-extrabold"
@@ -759,21 +828,77 @@ export default function Admin() {
 
             <div className="border-cream/10 bg-brand-900 space-y-3 rounded-2xl border p-6 lg:col-span-2">
               <h2 className="text-lg font-bold">Daftar Kategori</h2>
-              {categories.map((cat) => (
-                <div
-                  key={cat}
-                  className="bg-brand-950/60 flex items-center justify-between gap-4 rounded-xl p-4"
-                >
-                  <span className="font-semibold">{cat}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveCategory(cat)}
-                    className="bg-maroon text-cream hover:bg-maroon-dark rounded-lg px-3 py-1.5 text-xs font-bold"
+
+              {categoryRows.length === 0 ? (
+                <p className="text-cream/65 text-sm">
+                  Belum ada kategori.
+                </p>
+              ) : (
+                categoryRows.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="bg-brand-950/60 flex flex-wrap items-center justify-between gap-4 rounded-xl p-4"
                   >
-                    Hapus
-                  </button>
-                </div>
-              ))}
+                    {editingCategory?.id === cat.id ? (
+                      <form
+                        onSubmit={handleEditCategory}
+                        className="flex flex-1 flex-wrap gap-2"
+                      >
+                        <input
+                          type="text"
+                          required
+                          value={editingCategoryName}
+                          onChange={(e) => setEditingCategoryName(e.target.value)}
+                          className="border-cream/15 bg-brand-900 text-cream min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm"
+                        />
+
+                        <button
+                          type="submit"
+                          className="bg-gold text-brand-950 rounded-lg px-3 py-2 text-xs font-bold"
+                        >
+                          Simpan
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCategory(null);
+                            setEditingCategoryName("");
+                          }}
+                          className="bg-brand-800 text-cream rounded-lg px-3 py-2 text-xs font-bold"
+                        >
+                          Batal
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <span className="font-semibold">{cat.name}</span>
+
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCategory(cat);
+                              setEditingCategoryName(cat.name);
+                            }}
+                            className="bg-gold text-brand-950 rounded-lg px-3 py-1.5 text-xs font-bold"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCategory(cat.id)}
+                            className="bg-maroon text-cream hover:bg-maroon-dark rounded-lg px-3 py-1.5 text-xs font-bold"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         ) : (
