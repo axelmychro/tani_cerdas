@@ -42,7 +42,7 @@ export default async function authRoutes(fastify, options) {
   const { database } = options;
 
   fastify.post("/api/auth/register", function (request, reply) {
-    const { name, email, password, role = "petani" } = request.body ?? {};
+    const { name, email, password } = request.body ?? {};
 
     if (!name || !email || !password) {
       return reply
@@ -56,7 +56,7 @@ export default async function authRoutes(fastify, options) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const cleanName = String(name).trim();
-    const safeRole = normalizeRole(role);
+    const safeRole = "petani";
 
     const existing = database
       .prepare("SELECT id FROM users WHERE email = ?")

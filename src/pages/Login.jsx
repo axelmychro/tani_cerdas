@@ -8,11 +8,6 @@ const ROLES = [
     title: "Petani",
     desc: "Belajar materi, menonton video, dan mencatat progres belajar.",
   },
-  {
-    value: "penyuluh",
-    title: "Penyuluh Pertanian / Admin",
-    desc: "Memvalidasi dan memoderasi konten agar tidak ada misinformasi.",
-  },
 ];
 
 const inputClass =
