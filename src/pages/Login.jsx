@@ -283,14 +283,6 @@ export default function Login() {
           >
             {submitting ? "Memproses..." : isRegister ? "Daftar Sekarang" : "Masuk"}
           </button>
-
-          {!isRegister && (
-            <div className="mt-5 rounded-2xl bg-sand px-4 py-3 text-sm leading-relaxed text-brand-800">
-              <p className="font-bold">Akun demo untuk pengujian:</p>
-              <p>Petani — petani@demo.tanicerdas.id / petani123</p>
-              <p>Penyuluh — penyuluh@demo.tanicerdas.id / penyuluh123</p>
-            </div>
-          )}
         </form>
 
         <p className="mt-5 text-center text-sm text-brand-700">
