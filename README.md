@@ -4,6 +4,12 @@
 
 Pnpm is the preferred package manager.
 
+- Set .env:
+
+  ```sh
+  cp .example_env .env
+  ```
+
 - Web preview with vite:
 
   ```sh
