@@ -1,29 +1,82 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import SectionHeader from "../components/SectionHeader";
 import ArticleCard from "../components/ArticleCard";
 import VideoCard from "../components/VideoCard";
-import { categories, articles, videos } from "../data/content";
 import heroSawah from "../assets/hero-sawah.png";
+import { CATEGORIES, fetchCourses, fetchVideos } from "../lib/content";
 
 export default function Home() {
+  const navigate = useNavigate();
+  const [articles, setArticles] = useState([]);
+  const [videos, setVideos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+
+    Promise.all([
+      fetchCourses({ status: "published" }),
+      fetchVideos({ published: true })
+    ])
+      .then(([courseRows, videoRows]) => {
+        if (!active) return;
+        setArticles(Array.isArray(courseRows) ? courseRows : []);
+        setVideos(Array.isArray(videoRows) ? videoRows : []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setArticles([]);
+        setVideos([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleSearchSubmit(e) {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      navigate(`/materi?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/materi");
+    }
+  }
+
   return (
     <>
       {/* Hero */}
-      <section className="bg-gradient-to-b from-sand/60 to-cream">
+      <section className="from-sand/60 to-cream bg-gradient-to-b">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:py-24">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-maroon">Belajar bertani di Deli Serdang</p>
-            <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight text-brand-900 md:text-5xl">
-              Belajar Bertani Lebih Cerdas, <span className="text-gold">Wujudkan Pertanian Lebih Maju</span>
+            <p className="text-maroon text-xs font-bold tracking-[0.18em] uppercase">
+              Belajar bertani di Deli Serdang
+            </p>
+            <h1 className="text-brand-900 mt-4 text-4xl leading-[1.1] font-extrabold tracking-tight md:text-5xl">
+              Belajar Bertani Lebih Cerdas,{" "}
+              <span className="text-gold">Wujudkan Pertanian Lebih Maju</span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-brand-700">
-              Materi praktis dan video untuk membantu petani padi menerapkan cara bertani yang baik dan benar.
+            <p className="text-brand-700 mt-5 max-w-lg text-lg leading-relaxed">
+              Materi praktis dan video untuk membantu petani padi menerapkan
+              cara bertani yang baik dan benar.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/materi" className="rounded-full bg-maroon px-7 py-3.5 text-center font-semibold text-cream hover:bg-maroon-dark">Mulai Belajar</Link>
+              <Link
+                to="/materi"
+                className="bg-maroon text-cream hover:bg-maroon-dark rounded-full px-7 py-3.5 text-center font-semibold transition"
+              >
+                Mulai Belajar
+              </Link>
             </div>
           </div>
-          <div className="overflow-hidden rounded-3xl shadow-xl shadow-brand-800/15">
+          <div className="shadow-brand-800/15 overflow-hidden rounded-3xl shadow-xl">
             <img
               src={heroSawah}
               alt="Suasana persawahan di Deli Serdang"
@@ -39,14 +92,24 @@ export default function Home() {
           eyebrow="Jelajahi materi"
           title="Kategori Materi"
           desc="Mulai dari dasar hingga praktik pertanian modern."
-          action={<Link to="/materi" className="text-sm font-semibold text-maroon">Lihat semua →</Link>}
+          action={
+            <Link to="/materi" className="text-maroon text-sm font-semibold">
+              Lihat semua →
+            </Link>
+          }
         />
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {categories.map((c, i) => (
-            <Link key={c.id} to="/materi" className="rounded-2xl border border-brand-800/10 bg-white p-5 transition hover:border-maroon/40 hover:shadow-md">
-              <span className="text-sm font-bold text-gold">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="mt-3 font-bold text-brand-900">{c.title}</h3>
-              <p className="mt-1 text-sm text-brand-700">{c.desc}</p>
+          {CATEGORIES.map((c, i) => (
+            <Link
+              key={c.id}
+              to={`/materi?category=${encodeURIComponent(c.title)}`}
+              className="border-brand-800/10 hover:border-maroon/40 rounded-2xl border bg-white p-5 transition hover:shadow-md"
+            >
+              <span className="text-gold text-sm font-bold">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="text-brand-900 mt-3 font-bold">{c.title}</h3>
+              <p className="text-brand-700 mt-1 text-sm">{c.desc}</p>
             </Link>
           ))}
         </div>
@@ -55,29 +118,102 @@ export default function Home() {
       {/* Materi pilihan */}
       <section className="bg-sand/50 py-20">
         <div className="mx-auto max-w-6xl px-5">
-          <SectionHeader eyebrow="Pilihan hari ini" title="Materi Pilihan" desc="Materi yang paling sering dipelajari petani Tani Cerdas." />
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {articles.map((a) => <ArticleCard key={a.id} article={a} />)}
-          </div>
+          <SectionHeader
+            eyebrow="Pilihan hari ini"
+            title="Materi Pilihan"
+            desc="Materi yang paling sering dipelajari petani Tani Cerdas."
+            action={
+              <Link to="/materi" className="text-maroon text-sm font-semibold">
+                Semua materi →
+              </Link>
+            }
+          />
+          {loading ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="border-brand-800/10 h-56 animate-pulse rounded-2xl border bg-white/80 p-5"
+                />
+              ))}
+            </div>
+          ) : articles.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {articles.slice(0, 4).map((a) => (
+                <ArticleCard key={a.id} article={a} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-brand-700 text-sm">
+              Belum ada materi terpublikasi untuk ditampilkan.
+            </p>
+          )}
         </div>
       </section>
 
       {/* Video */}
       <section className="mx-auto max-w-6xl px-5 py-20">
-        <SectionHeader eyebrow="Belajar lewat video" title="Lihat langsung di lapangan" desc="Setiap video diringkas dalam satu kalimat agar mudah diingat." action={<Link to="/video" className="text-sm font-semibold text-maroon">Semua video →</Link>} />
-        <div className="grid gap-6 md:grid-cols-3">
-          {videos.map((v) => <VideoCard key={v.id} video={v} />)}
-        </div>
+        <SectionHeader
+          eyebrow="Belajar lewat video"
+          title="Lihat langsung di lapangan"
+          desc="Setiap video diringkas dalam satu kalimat agar mudah diingat."
+          action={
+            <Link to="/video" className="text-maroon text-sm font-semibold">
+              Semua video →
+            </Link>
+          }
+        />
+        {loading ? (
+          <div className="grid gap-6 md:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="border-brand-800/10 h-52 animate-pulse rounded-2xl border bg-white p-5"
+              />
+            ))}
+          </div>
+        ) : videos.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-3">
+            {videos.slice(0, 3).map((v) => (
+              <VideoCard key={v.id} video={v} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-brand-700 text-sm">
+            Belum ada video edukasi terpublikasi untuk ditampilkan.
+          </p>
+        )}
       </section>
-      
+
       {/* Mulai dari pertanyaan */}
       <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="rounded-3xl border border-brand-800/10 bg-white p-8 md:p-12">
-          <SectionHeader eyebrow="Ada pertanyaan?" title="Mulai dari pertanyaan di lahanmu" desc="Cari materi berdasarkan masalah yang sedang kamu hadapi di sawah." />
-          <form onSubmit={(e) => e.preventDefault()} className="flex flex-col gap-3 sm:flex-row">
-            <label htmlFor="cari" className="sr-only">Cari materi</label>
-            <input id="cari" type="text" placeholder="Contoh: daun padi menguning" className="flex-1 rounded-full border border-brand-800/20 bg-cream px-5 py-3.5 outline-none focus:border-gold" />
-            <Link to="/materi" className="rounded-full bg-maroon px-7 py-3.5 text-center font-semibold text-cream hover:bg-maroon-dark">Cari</Link>
+        <div className="border-brand-800/10 rounded-3xl border bg-white p-8 md:p-12">
+          <SectionHeader
+            eyebrow="Ada pertanyaan?"
+            title="Mulai dari pertanyaan di lahanmu"
+            desc="Cari materi berdasarkan masalah yang sedang kamu hadapi di sawah."
+          />
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex flex-col gap-3 sm:flex-row"
+          >
+            <label htmlFor="cari" className="sr-only">
+              Cari materi
+            </label>
+            <input
+              id="cari"
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Contoh: daun padi menguning"
+              className="border-brand-800/20 bg-cream focus:border-gold flex-1 rounded-full border px-5 py-3.5 outline-none"
+            />
+            <button
+              type="submit"
+              className="bg-maroon text-cream hover:bg-maroon-dark rounded-full px-7 py-3.5 text-center font-semibold transition"
+            >
+              Cari
+            </button>
           </form>
         </div>
       </section>

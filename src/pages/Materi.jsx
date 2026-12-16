@@ -1,46 +1,101 @@
-import { useMemo, useState } from "react";
-import SectionHeader from "../components/SectionHeader";
-import ArticleCard from "../components/ArticleCard";
-import { articles, categories } from "../data/content";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CATEGORIES, fetchCourses } from "../lib/content";
 
 export default function Materi() {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Semua");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = searchParams.get("category") ?? "Semua";
+  const [q, setQ] = useState(searchParams.get("q") ?? "");
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filtered = useMemo(
-    () =>
-      articles.filter(
-        (a) =>
-          (category === "Semua" || a.category === category) &&
-          a.title.toLowerCase().includes(query.toLowerCase())
-      ),
-    [query, category]
-  );
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+
+    fetchCourses({
+      status: "published",
+      category: category === "Semua" ? undefined : category,
+      q: q.trim() || undefined
+    })
+      .then((rows) => {
+        if (!active) return;
+        setArticles(rows);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [category, q]);
+
+  function selectCategory(nextCategory) {
+    const next = new URLSearchParams(searchParams);
+    if (!nextCategory || nextCategory === "Semua") {
+      next.delete("category");
+    } else {
+      next.set("category", nextCategory);
+    }
+    setSearchParams(next);
+  }
 
   return (
-    <section className="mx-auto max-w-6xl px-5 py-16">
-      <SectionHeader eyebrow="Pusat belajar" title="Semua Materi" desc="Mulai dari dasar hingga praktik pertanian modern." />
+    <section className="mx-auto max-w-6xl px-5 py-12">
+      <h1 className="text-3xl font-extrabold">Materi Edukasi</h1>
 
-      <div className="mb-10 grid gap-4 rounded-2xl border border-brand-800/10 bg-white p-5 md:grid-cols-[1fr_260px]">
-        <div>
-          <label htmlFor="kata" className="text-sm font-semibold text-brand-800">Kata kunci</label>
-          <input id="kata" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Contoh: irigasi, bibit, hama" className="mt-2 w-full rounded-xl border border-brand-800/20 bg-cream px-4 py-3 outline-none focus:border-gold" />
-        </div>
-        <div>
-          <label htmlFor="kategori" className="text-sm font-semibold text-brand-800">Kategori</label>
-          <select id="kategori" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 w-full rounded-xl border border-brand-800/20 bg-cream px-4 py-3 outline-none focus:border-gold">
-            <option>Semua</option>
-            {categories.map((c) => <option key={c.id}>{c.title}</option>)}
-          </select>
-        </div>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => selectCategory("Semua")}
+          className="rounded-full border px-4 py-1.5 text-sm font-bold"
+        >
+          Semua
+        </button>
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat.id}
+            type="button"
+            onClick={() => selectCategory(cat.title)}
+            className="rounded-full border px-4 py-1.5 text-sm font-bold"
+          >
+            {cat.title}
+          </button>
+        ))}
       </div>
 
-      {filtered.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((a) => <ArticleCard key={a.id} article={a} />)}
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Cari materi..."
+        className="mt-4 w-full max-w-md rounded-xl border px-4 py-2"
+      />
+
+      {loading && <p className="mt-6">Memuat materi...</p>}
+      {error && <p className="mt-6 text-red-600">{error}</p>}
+
+      {!loading && !error && (
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {articles.map((item) => (
+            <Link
+              key={item.id}
+              to={`/materi/${item.slug}`}
+              className="rounded-2xl border p-4"
+            >
+              <p className="text-xs font-bold">{item.category}</p>
+              <h2 className="mt-1 font-bold">{item.title}</h2>
+              <p className="mt-1 text-sm">{item.excerpt}</p>
+            </Link>
+          ))}
         </div>
-      ) : (
-        <p className="rounded-2xl bg-sand p-8 text-center text-brand-800">Materi belum ditemukan. Coba kata kunci lain.</p>
       )}
     </section>
   );

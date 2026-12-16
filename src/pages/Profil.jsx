@@ -4,10 +4,21 @@ import BarChart from "../components/BarChart";
 import { deleteAccount, getSession } from "../lib/auth";
 
 const stats = [
-  { label: "Materi dipelajari", value: "0", note: "Belum ada aktivitas tercatat" },
+  {
+    label: "Materi dipelajari",
+    value: "0",
+    note: "Belum ada aktivitas tercatat"
+  },
   { label: "Video ditonton", value: "0", note: "Belum ada aktivitas tercatat" },
   { label: "Sesi belajar", value: "0", note: "Belum ada aktivitas tercatat" },
-  { label: "Hari belajar beruntun", value: "0", note: "hari" },
+  { label: "Hari belajar beruntun", value: "0", note: "hari" }
+];
+
+const progress = [
+  { title: "Pengolahan Tanah", value: 0 },
+  { title: "Bibit Unggul", value: 0 },
+  { title: "Irigasi", value: 0 },
+  { title: "Hama & Penyakit", value: 0 }
 ];
 
 const weekly = [0, 0, 0, 0, 0, 0, 0];
@@ -32,11 +43,13 @@ function readProfile(email) {
 export default function Profil() {
   const navigate = useNavigate();
   const user = getSession();
-  const [savedProfile, setSavedProfile] = useState(() => (user ? readProfile(user.email) : {}));
+  const [savedProfile, setSavedProfile] = useState(() =>
+    user ? readProfile(user.email) : {}
+  );
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     name: savedProfile.name ?? user?.name ?? "",
-    kecamatan: savedProfile.kecamatan ?? "",
+    kecamatan: savedProfile.kecamatan ?? ""
   });
   const [notice, setNotice] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
@@ -53,18 +66,20 @@ export default function Profil() {
     .join("")
     .toUpperCase();
   const roleLabel = user.role === "penyuluh" ? "Penyuluh Pertanian" : "Petani";
-  const location = savedProfile.kecamatan ? `${savedProfile.kecamatan}, Deli Serdang` : "Deli Serdang, Sumatera Utara";
+  const location = savedProfile.kecamatan
+    ? `${savedProfile.kecamatan}, Deli Serdang`
+    : "Deli Serdang, Sumatera Utara";
 
   function handleSaveProfile(event) {
     event.preventDefault();
     const nextProfile = {
       name: form.name.trim(),
-      kecamatan: form.kecamatan.trim(),
+      kecamatan: form.kecamatan.trim()
     };
     localStorage.setItem(profileKey(user.email), JSON.stringify(nextProfile));
     setSavedProfile(nextProfile);
     setEditing(false);
-    setNotice("Profil tersimpan di perangkat ini. Penyimpanan profil ke server menunggu endpoint dari tim backend.");
+    setNotice("Profil tersimpan di perangkat ini.");
   }
 
   async function handleDeleteAccount(event) {
@@ -84,29 +99,33 @@ export default function Profil() {
 
   return (
     <section className="mx-auto max-w-6xl px-5 py-16">
-      <div className="flex flex-col gap-6 rounded-3xl bg-brand-800 p-8 text-cream md:flex-row md:items-center md:justify-between md:p-10">
+      <div className="bg-brand-800 text-cream flex flex-col gap-6 rounded-3xl p-8 md:flex-row md:items-center md:justify-between md:p-10">
         <div className="flex items-center gap-5">
-          <div className="grid h-20 w-20 place-items-center rounded-full bg-gold text-2xl font-extrabold text-brand-950">
+          <div className="bg-gold text-brand-950 grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold">
             {initials}
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Profil {roleLabel}</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">{displayName}</h1>
-            <p className="text-sm text-cream/75">{location}</p>
-            <p className="text-sm text-cream/60">{user.email}</p>
+            <p className="text-gold text-xs font-bold tracking-[0.18em] uppercase">
+              Profil {roleLabel}
+            </p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">
+              {displayName}
+            </h1>
+            <p className="text-cream/75 text-sm">{location}</p>
+            <p className="text-cream/60 text-sm">{user.email}</p>
           </div>
         </div>
         <div className="flex gap-3">
           <a
             href="#riwayat"
-            className="rounded-full border border-cream/40 px-5 py-2.5 text-sm font-semibold hover:bg-cream/10"
+            className="border-cream/40 hover:bg-cream/10 rounded-full border px-5 py-2.5 text-sm font-semibold"
           >
             Lihat riwayat
           </a>
           <button
             type="button"
             onClick={() => setEditing((value) => !value)}
-            className="rounded-full bg-cream px-5 py-2.5 text-sm font-semibold text-brand-900 hover:bg-white"
+            className="bg-cream text-brand-900 rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-white"
           >
             Edit profil
           </button>
@@ -114,14 +133,20 @@ export default function Profil() {
       </div>
 
       {notice && (
-        <p role="status" className="mt-6 rounded-xl bg-leaf-soft px-4 py-3 text-sm font-semibold text-brand-800">
+        <p
+          role="status"
+          className="bg-leaf-soft text-brand-800 mt-6 rounded-xl px-4 py-3 text-sm font-semibold"
+        >
           {notice}
         </p>
       )}
 
       {editing && (
-        <form onSubmit={handleSaveProfile} className="mt-6 rounded-2xl border border-brand-800/10 bg-white p-6">
-          <h2 className="text-lg font-bold text-brand-900">Edit profil</h2>
+        <form
+          onSubmit={handleSaveProfile}
+          className="border-brand-800/10 mt-6 rounded-2xl border bg-white p-6"
+        >
+          <h2 className="text-brand-900 text-lg font-bold">Edit profil</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
               <label htmlFor="profile-name" className={labelClass}>
@@ -132,7 +157,9 @@ export default function Profil() {
                 type="text"
                 required
                 value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, name: event.target.value })
+                }
                 className={inputClass}
               />
             </div>
@@ -144,15 +171,21 @@ export default function Profil() {
                 id="profile-kecamatan"
                 type="text"
                 value={form.kecamatan}
-                onChange={(event) => setForm({ ...form, kecamatan: event.target.value })}
+                onChange={(event) =>
+                  setForm({ ...form, kecamatan: event.target.value })
+                }
                 placeholder="Contoh: Lubuk Pakam"
                 className={inputClass}
               />
             </div>
           </div>
-          <p className="mt-3 text-sm text-brand-700">
-            Perubahan ini tersimpan di perangkat ini saja. Data akun utama tetap dikelola server sesuai{" "}
-            <Link to="/etika-privasi" className="font-bold text-maroon underline">
+          <p className="text-brand-700 mt-3 text-sm">
+            Perubahan ini tersimpan di perangkat ini saja. Data akun utama tetap
+            dikelola server sesuai{" "}
+            <Link
+              to="/etika-privasi"
+              className="text-maroon font-bold underline"
+            >
               Kebijakan Privasi Data
             </Link>
             .
@@ -160,14 +193,14 @@ export default function Profil() {
           <div className="mt-5 flex gap-3">
             <button
               type="submit"
-              className="rounded-full bg-maroon px-5 py-2.5 text-sm font-extrabold text-cream transition-colors hover:bg-maroon-dark"
+              className="bg-maroon text-cream hover:bg-maroon-dark rounded-full px-5 py-2.5 text-sm font-extrabold transition-colors"
             >
               Simpan
             </button>
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="rounded-full border border-brand-800/20 px-5 py-2.5 text-sm font-bold text-brand-800 hover:bg-sand"
+              className="border-brand-800/20 text-brand-800 hover:bg-sand rounded-full border px-5 py-2.5 text-sm font-bold"
             >
               Batal
             </button>
@@ -177,54 +210,88 @@ export default function Profil() {
 
       <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-brand-800/10 bg-white p-5">
-            <p className="text-sm text-brand-700">{s.label}</p>
-            <p className="mt-2 text-3xl font-extrabold text-brand-900">{s.value}</p>
-            <p className="mt-1 text-xs font-semibold text-brand-700">{s.note}</p>
+          <div
+            key={s.label}
+            className="border-brand-800/10 rounded-2xl border bg-white p-5"
+          >
+            <p className="text-brand-700 text-sm">{s.label}</p>
+            <p className="text-brand-900 mt-2 text-3xl font-extrabold">
+              {s.value}
+            </p>
+            <p className="text-brand-700 mt-1 text-xs font-semibold">
+              {s.note}
+            </p>
           </div>
         ))}
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-brand-800/10 bg-white p-6 lg:col-span-2">
+        <div className="border-brand-800/10 rounded-2xl border bg-white p-6 lg:col-span-2">
           <h2 className="text-lg font-bold">Aktivitas minggu ini</h2>
-          <p className="text-sm text-brand-700">
-            Jumlah materi dan video yang dipelajari per hari. Pencatatan aktivitas belajar belum terhubung ke server.
+          <p className="text-brand-700 text-sm">
+            Jumlah materi dan video yang dipelajari per hari
           </p>
           <div className="mt-6">
             <BarChart data={weekly} labels={days} highlight={-1} />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-brand-800/10 bg-white p-6">
+        <div className="border-brand-800/10 rounded-2xl border bg-white p-6">
           <h2 className="text-lg font-bold">Lencana</h2>
-          <p className="text-sm text-brand-700">Diraih dari belajar rutin</p>
-          <p className="mt-5 text-sm leading-relaxed text-brand-700">
-            Belum ada lencana. Lencana akan muncul setelah aktivitas belajar tercatat.
+          <p className="text-brand-700 text-sm">Diraih dari belajar rutin</p>
+          <p className="text-brand-700 mt-5 text-sm leading-relaxed">
+            Belum ada lencana. Lencana akan muncul setelah aktivitas belajar
+            tercatat.
           </p>
         </div>
       </div>
 
-      <div id="riwayat" className="mt-6 rounded-2xl border border-brand-800/10 bg-white p-6">
-        <h2 className="text-lg font-bold">Riwayat belajar</h2>
-        <p className="mt-3 text-sm leading-relaxed text-brand-700">
-          Belum ada riwayat belajar yang tercatat untuk akun ini.
-        </p>
-        <Link
-          to="/materi"
-          className="mt-4 inline-block rounded-full bg-leaf px-5 py-2.5 text-sm font-extrabold text-cream transition-opacity hover:opacity-90"
-        >
-          Mulai belajar dari materi
-        </Link>
+      <div id="riwayat" className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="border-brand-800/10 rounded-2xl border bg-white p-6">
+          <h2 className="text-lg font-bold">Progres per kategori</h2>
+          <div className="mt-6 space-y-5">
+            {progress.map((p) => (
+              <div key={p.title}>
+                <div className="flex justify-between text-sm font-semibold">
+                  <span>{p.title}</span>
+                  <span className="text-brand-700">{p.value}%</span>
+                </div>
+                <div className="bg-sand mt-2 h-2.5 overflow-hidden rounded-full">
+                  <div
+                    className="bg-gold h-full rounded-full"
+                    style={{ width: `${p.value}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-brand-800/10 rounded-2xl border bg-white p-6">
+          <h2 className="text-lg font-bold">Riwayat belajar</h2>
+          <p className="text-brand-700 mt-3 text-sm leading-relaxed">
+            Belum ada riwayat belajar yang tercatat untuk akun ini.
+          </p>
+          <Link
+            to="/materi"
+            className="bg-leaf text-cream mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-extrabold transition-opacity hover:opacity-90"
+          >
+            Mulai belajar dari materi
+          </Link>
+        </div>
       </div>
 
-      <div className="mt-6 rounded-2xl border border-maroon/25 bg-white p-6">
-        <h2 className="text-lg font-bold text-maroon">Hapus akun</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-brand-700">
-          Sesuai komitmen privasi kami, Anda berhak menghapus akun dan data pribadi Anda dari server Tani Cerdas.
-          Tindakan ini tidak dapat dibatalkan. Masukkan kata sandi untuk konfirmasi.
+      <div className="border-maroon/25 mt-6 rounded-2xl border bg-white p-6">
+        <h2 className="text-maroon text-lg font-bold">Hapus akun</h2>
+        <p className="text-brand-700 mt-2 max-w-2xl text-sm leading-relaxed">
+          Sesuai komitmen privasi kami, Anda berhak menghapus akun dan data
+          pribadi Anda dari server Tani Cerdas. Tindakan ini tidak dapat
+          dibatalkan. Masukkan kata sandi untuk konfirmasi.
         </p>
-        <form onSubmit={handleDeleteAccount} className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <form
+          onSubmit={handleDeleteAccount}
+          className="mt-4 flex flex-col gap-3 sm:flex-row"
+        >
           <input
             type="password"
             required
@@ -238,13 +305,16 @@ export default function Profil() {
           <button
             type="submit"
             disabled={deleting}
-            className="rounded-full bg-maroon px-5 py-3 text-sm font-extrabold text-cream transition-colors hover:bg-maroon-dark disabled:cursor-not-allowed disabled:opacity-60"
+            className="bg-maroon text-cream hover:bg-maroon-dark rounded-full px-5 py-3 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
             {deleting ? "Menghapus..." : "Hapus akun saya"}
           </button>
         </form>
         {deleteError && (
-          <p role="alert" className="mt-3 rounded-xl bg-maroon/10 px-4 py-3 text-sm font-semibold text-maroon">
+          <p
+            role="alert"
+            className="bg-maroon/10 text-maroon mt-3 rounded-xl px-4 py-3 text-sm font-semibold"
+          >
             {deleteError}
           </p>
         )}
