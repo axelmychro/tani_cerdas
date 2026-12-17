@@ -1,12 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CATEGORIES, fetchCourses } from "../lib/content";
+import { CATEGORIES, fetchCategories, fetchCourses } from "../lib/content";
 
 export default function Materi() {
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get("category") ?? "Semua";
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [articles, setArticles] = useState([]);
+  const [categories, setCategories] = useState(CATEGORIES.map((c) => c.title));
+
+  useEffect(() => {
+    fetchCategories()
+      .then((names) => {
+        if (names.length) setCategories(names);
+      })
+      .catch(() => {});
+  }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -59,14 +68,14 @@ export default function Materi() {
         >
           Semua
         </button>
-        {CATEGORIES.map((cat) => (
+        {categories.map((name) => (
           <button
-            key={cat.id}
+            key={name}
             type="button"
-            onClick={() => selectCategory(cat.title)}
+            onClick={() => selectCategory(name)}
             className="rounded-full border px-4 py-1.5 text-sm font-bold"
           >
-            {cat.title}
+            {name}
           </button>
         ))}
       </div>

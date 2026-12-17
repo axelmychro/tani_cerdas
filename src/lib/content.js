@@ -66,3 +66,12 @@ export async function fetchVideos({ category, published = true } = {}) {
   }
   return payload.data ?? [];
 }
+
+export async function fetchCategories() {
+  const res = await fetch(`${API_BASE}/api/categories`);
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(payload.error || "Gagal memuat daftar kategori.");
+  }
+  return (payload.data ?? []).map((row) => row.name).filter(Boolean);
+}

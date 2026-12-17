@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIES, fetchVideos } from "../lib/content";
+import { CATEGORIES, fetchCategories, fetchVideos } from "../lib/content";
 import { getAuthHeaders, getAuthToken } from "../lib/auth";
 
 const API_BASE = (
@@ -63,6 +63,15 @@ function loadYouTubeAPI() {
 export default function Video() {
   const [category, setCategory] = useState("Semua");
   const [videos, setVideos] = useState([]);
+  const [categories, setCategories] = useState(CATEGORIES.map((c) => c.title));
+
+  useEffect(() => {
+    fetchCategories()
+      .then((names) => {
+        if (names.length) setCategories(names);
+      })
+      .catch(() => {});
+  }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [playingVideo, setPlayingVideo] = useState(null);
@@ -261,18 +270,18 @@ export default function Video() {
           Semua
         </button>
 
-        {CATEGORIES.map((cat) => (
+        {categories.map((name) => (
           <button
-            key={cat.id}
+            key={name}
             type="button"
-            onClick={() => setCategory(cat.title)}
+            onClick={() => setCategory(name)}
             className={`rounded-full border px-4 py-1.5 text-sm font-bold ${
-              category === cat.title
+              category === name
                 ? "border-green-700 bg-green-700 text-white"
                 : "border-neutral-300"
             }`}
           >
-            {cat.title}
+            {name}
           </button>
         ))}
       </div>
