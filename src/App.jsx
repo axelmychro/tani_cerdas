@@ -17,7 +17,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/materi" element={<Materi />} />
-          <Route path="/materi/:id" element={<MateriDetail />} />
+          <Route path="/materi/:slug" element={<MateriDetail />} />
           <Route path="/video" element={<Video />} />
           <Route
             path="/profil"
