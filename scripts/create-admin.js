@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import database from "./database.js";
+import database from "../database.js";
 
 const name = "Administrator";
 const email = "admin@tanicerdas.test";
