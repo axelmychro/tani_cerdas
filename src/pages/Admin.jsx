@@ -48,6 +48,75 @@ export default function Admin() {
     is_published: true
   });
 
+  const emptyUserForm = {
+    id: null,
+    name: "",
+    email: "",
+    role: "petani",
+    password: ""
+  };
+  const [userForm, setUserForm] = useState(emptyUserForm);
+  async function handleUserSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+    setSaving(true);
+    try {
+      const isEdit = Boolean(userForm.id);
+      const url = isEdit
+        ? `${API_BASE}/api/users/${userForm.id}`
+        : `${API_BASE}/api/auth/register`;
+      const method = isEdit ? "PUT" : "POST";
+
+      const payload = {
+        name: userForm.name.trim(),
+        email: userForm.email.trim(),
+        role: userForm.role,
+        ...(userForm.password ? { password: userForm.password } : {})
+      };
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (isEdit
+              ? "Gagal memperbarui pengguna."
+              : "Gagal menambah pengguna.")
+        );
+      }
+
+      setUserForm(emptyUserForm);
+      setNotice(isEdit ? "Pengguna diperbarui." : "Pengguna baru ditambahkan.");
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUserDelete(id) {
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch(`${API_BASE}/api/users/${id}`, {
+        method: "DELETE"
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Gagal menghapus pengguna.");
+      if (userForm.id === id) setUserForm(emptyUserForm);
+      setNotice("Pengguna dihapus.");
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const [courseForm, setCourseForm] = useState(() =>
     makeEmptyCourse(categories)
   );
@@ -833,9 +902,7 @@ export default function Admin() {
               <h2 className="text-lg font-bold">Daftar Kategori</h2>
 
               {categoryRows.length === 0 ? (
-                <p className="text-cream/65 text-sm">
-                  Belum ada kategori.
-                </p>
+                <p className="text-cream/65 text-sm">Belum ada kategori.</p>
               ) : (
                 categoryRows.map((cat) => (
                   <div
@@ -851,7 +918,9 @@ export default function Admin() {
                           type="text"
                           required
                           value={editingCategoryName}
-                          onChange={(e) => setEditingCategoryName(e.target.value)}
+                          onChange={(e) =>
+                            setEditingCategoryName(e.target.value)
+                          }
                           className="border-cream/15 bg-brand-900 text-cream min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm"
                         />
 
@@ -912,28 +981,145 @@ export default function Admin() {
                 Belum ada pengguna terdaftar.
               </p>
             ) : (
-              <div className="divide-cream/10 mt-4 divide-y">
-                {users.map((u) => (
-                  <div
-                    key={u.id}
-                    className="flex flex-wrap items-center justify-between gap-4 py-3.5 text-sm"
+              <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                <form
+                  onSubmit={handleUserSubmit}
+                  className="border-cream/10 bg-brand-900 space-y-4 rounded-2xl border p-6"
+                >
+                  <h2 className="text-lg font-bold">
+                    {userForm.id
+                      ? `Edit Pengguna #${userForm.id}`
+                      : "Tambah Pengguna"}
+                  </h2>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nama lengkap"
+                    value={userForm.name}
+                    onChange={(e) =>
+                      setUserForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email"
+                    value={userForm.email}
+                    onChange={(e) =>
+                      setUserForm((prev) => ({
+                        ...prev,
+                        email: e.target.value
+                      }))
+                    }
+                    className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                  />
+                  <select
+                    value={userForm.role}
+                    onChange={(e) =>
+                      setUserForm((prev) => ({ ...prev, role: e.target.value }))
+                    }
+                    className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
                   >
-                    <div>
-                      <p className="font-bold">
-                        #{u.id} • {u.name}
-                      </p>
-                      <p className="text-cream/65 text-xs">{u.email}</p>
-                    </div>
-                    <div className="text-right">
-                      <span className="bg-brand-950 text-gold rounded-full px-3 py-1 text-xs font-bold">
-                        {u.role}
-                      </span>
-                      <p className="text-cream/55 mt-1 text-xs">
-                        {u.created_at}
-                      </p>
-                    </div>
+                    <option value="petani">petani</option>
+                    <option value="penyuluh">penyuluh</option>
+                    <option value="admin">admin</option>
+                  </select>
+                  <input
+                    type="password"
+                    required={!userForm.id}
+                    minLength={userForm.password ? 8 : undefined}
+                    placeholder={
+                      userForm.id
+                        ? "Kata sandi baru (kosongkan jika tidak diubah)"
+                        : "Kata sandi (minimal 8 karakter)"
+                    }
+                    value={userForm.password}
+                    onChange={(e) =>
+                      setUserForm((prev) => ({
+                        ...prev,
+                        password: e.target.value
+                      }))
+                    }
+                    className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="bg-gold text-brand-950 rounded-full px-5 py-2.5 text-sm font-extrabold disabled:opacity-60"
+                    >
+                      {saving
+                        ? "Menyimpan..."
+                        : userForm.id
+                          ? "Simpan Perubahan"
+                          : "Tambah Pengguna"}
+                    </button>
+                    {userForm.id && (
+                      <button
+                        type="button"
+                        onClick={() => setUserForm(emptyUserForm)}
+                        className="border-cream/25 rounded-full border px-4 py-2.5 text-sm font-semibold"
+                      >
+                        Batal
+                      </button>
+                    )}
                   </div>
-                ))}
+                </form>
+
+                <div className="border-cream/10 bg-brand-900 space-y-3 rounded-2xl border p-6 lg:col-span-2">
+                  <h2 className="text-lg font-bold">Daftar Pengguna</h2>
+                  {users.length === 0 ? (
+                    <p className="text-cream/65 text-sm">
+                      Belum ada pengguna terdaftar.
+                    </p>
+                  ) : (
+                    users.map((u) => (
+                      <div
+                        key={u.id}
+                        className="bg-brand-950/60 flex flex-wrap items-center justify-between gap-4 rounded-xl p-4"
+                      >
+                        <div>
+                          <p className="font-bold">
+                            #{u.id} • {u.name}
+                          </p>
+                          <p className="text-cream/65 text-xs">{u.email}</p>
+                          <p className="text-cream/55 mt-1 text-xs">
+                            Role:{" "}
+                            <span className="text-gold font-bold">
+                              {u.role}
+                            </span>{" "}
+                            • {u.created_at}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setUserForm({
+                                id: u.id,
+                                name: u.name,
+                                email: u.email,
+                                role: u.role || "petani",
+                                password: ""
+                              })
+                            }
+                            className="border-cream/25 hover:bg-cream/10 rounded-lg border px-3 py-1.5 text-xs font-bold"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUserDelete(u.id)}
+                            className="bg-maroon text-cream hover:bg-maroon-dark rounded-lg px-3 py-1.5 text-xs font-bold"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             )}
           </div>

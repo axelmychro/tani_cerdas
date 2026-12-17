@@ -1,4 +1,3 @@
-
 import crypto from "node:crypto";
 
 function hashPassword(password) {
@@ -21,7 +20,9 @@ function verifyPassword(password, storedHash) {
 const ALLOWED_ROLES = new Set(["admin", "penyuluh", "petani"]);
 
 function normalizeRole(role) {
-  const val = String(role ?? "petani").trim().toLowerCase();
+  const val = String(role ?? "petani")
+    .trim()
+    .toLowerCase();
   if (val === "pengguna") return "petani";
   return ALLOWED_ROLES.has(val) ? val : "petani";
 }
@@ -92,7 +93,7 @@ export default async function authRoutes(fastify, options) {
   const { database } = options;
 
   fastify.post("/api/auth/register", function (request, reply) {
-    const { name, email, password } = request.body ?? {};
+    const { name, email, password, role } = request.body ?? {};
 
     if (!name || !email || !password) {
       return reply.code(400).send({
@@ -108,6 +109,7 @@ export default async function authRoutes(fastify, options) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const cleanName = String(name).trim();
+    const safeRole = normalizeRole(role);
 
     const existing = database
       .prepare("SELECT id FROM users WHERE email = ?")
@@ -124,9 +126,9 @@ export default async function authRoutes(fastify, options) {
     const info = database
       .prepare(
         `INSERT INTO users (name, email, password_hash, role)
-         VALUES (?, ?, ?, 'petani')`
+         VALUES (?, ?, ?, ?)`
       )
-      .run(cleanName, normalizedEmail, passwordHash);
+      .run(cleanName, normalizedEmail, passwordHash, safeRole);
 
     const created = database
       .prepare("SELECT * FROM users WHERE id = ?")
@@ -137,10 +139,88 @@ export default async function authRoutes(fastify, options) {
     return reply.code(201).send({
       user: toPublicUser(created),
       token,
-      pendingVerification: false
+      pendingVerification: safeRole === "penyuluh"
     });
   });
 
+  fastify.put("/api/users/:id", function (request, reply) {
+    const id = Number(request.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return reply.code(400).send({ error: "ID pengguna tidak valid." });
+    }
+
+    const existing = database
+      .prepare(
+        "SELECT id, name, email, role, password_hash FROM users WHERE id = ?"
+      )
+      .get(id);
+
+    if (!existing) {
+      return reply.code(404).send({ error: "Pengguna tidak ditemukan." });
+    }
+
+    const { name, email, role, password } = request.body ?? {};
+    const nextName = name !== undefined ? String(name).trim() : existing.name;
+    const nextEmail =
+      email !== undefined ? String(email).trim().toLowerCase() : existing.email;
+    const nextRole = role !== undefined ? normalizeRole(role) : existing.role;
+
+    if (!nextName || !nextEmail) {
+      return reply.code(400).send({ error: "Nama dan email wajib diisi." });
+    }
+
+    const duplicate = database
+      .prepare("SELECT id FROM users WHERE email = ? AND id != ?")
+      .get(nextEmail, id);
+    if (duplicate) {
+      return reply
+        .code(409)
+        .send({ error: "Email sudah digunakan oleh akun lain." });
+    }
+
+    if (password !== undefined && String(password).length > 0) {
+      if (String(password).length < 8) {
+        return reply
+          .code(400)
+          .send({ error: "Kata sandi baru minimal 8 karakter." });
+      }
+      const nextHash = hashPassword(String(password));
+      database
+        .prepare(
+          "UPDATE users SET name = ?, email = ?, role = ?, password_hash = ? WHERE id = ?"
+        )
+        .run(nextName, nextEmail, nextRole, nextHash, id);
+    } else {
+      database
+        .prepare("UPDATE users SET name = ?, email = ?, role = ? WHERE id = ?")
+        .run(nextName, nextEmail, nextRole, id);
+    }
+
+    const updated = database
+      .prepare(
+        "SELECT id, name, email, role, created_at FROM users WHERE id = ?"
+      )
+      .get(id);
+
+    return reply.send({ data: updated });
+  });
+
+  fastify.delete("/api/users/:id", function (request, reply) {
+    const id = Number(request.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return reply.code(400).send({ error: "ID pengguna tidak valid." });
+    }
+
+    const existing = database
+      .prepare("SELECT id FROM users WHERE id = ?")
+      .get(id);
+    if (!existing) {
+      return reply.code(404).send({ error: "Pengguna tidak ditemukan." });
+    }
+
+    database.prepare("DELETE FROM users WHERE id = ?").run(id);
+    return reply.send({ deleted: true, id });
+  });
   fastify.get("/api/users", function (request, reply) {
     const rows = database
       .prepare(
