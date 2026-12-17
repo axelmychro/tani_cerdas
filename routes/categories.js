@@ -1,3 +1,4 @@
+
 export default async function categoriesRoutes(fastify, options) {
   const { database } = options;
 
@@ -66,7 +67,9 @@ export default async function categoriesRoutes(fastify, options) {
       .replace(/^-|-$/g, "");
 
     try {
-      const update = database.transaction(() => {
+      database.exec("BEGIN IMMEDIATE");
+
+      try {
         database
           .prepare("UPDATE categories SET name = ?, slug = ? WHERE id = ?")
           .run(cleanName, slug, id);
@@ -78,9 +81,12 @@ export default async function categoriesRoutes(fastify, options) {
         database
           .prepare("UPDATE videos SET category = ? WHERE category = ?")
           .run(cleanName, existing.name);
-      });
 
-      update();
+        database.exec("COMMIT");
+      } catch (error) {
+        database.exec("ROLLBACK");
+        throw error;
+      }
 
       const updated = database
         .prepare("SELECT * FROM categories WHERE id = ?")
