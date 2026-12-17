@@ -15,7 +15,7 @@ export const CATEGORIES = [
   },
   {
     id: "hama-penyakit",
-    title: "Hama & Penyakit",
+    title: "Pengendalian Hama & Penyakit",
     desc: "Pengamatan gejala daun/batang dan tindakan pencegahan terpadu."
   },
   {

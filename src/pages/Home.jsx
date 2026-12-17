@@ -4,7 +4,12 @@ import SectionHeader from "../components/SectionHeader";
 import ArticleCard from "../components/ArticleCard";
 import VideoCard from "../components/VideoCard";
 import heroSawah from "../assets/hero-sawah.png";
-import { CATEGORIES, fetchCourses, fetchVideos } from "../lib/content";
+import {
+  CATEGORIES,
+  fetchCategories,
+  fetchCourses,
+  fetchVideos
+} from "../lib/content";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -12,6 +17,7 @@ export default function Home() {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [categories, setCategories] = useState(CATEGORIES);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +44,24 @@ export default function Home() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    fetchCategories()
+      .then((names) => {
+        if (!names.length) return;
+        setCategories(
+          names.map((name) => {
+            const known = CATEGORIES.find((c) => c.title === name);
+            return {
+              id: known?.id ?? name,
+              title: name,
+              desc: known?.desc ?? `Materi dan video kategori ${name}.`
+            };
+          })
+        );
+      })
+      .catch(() => {});
   }, []);
 
   function handleSearchSubmit(e) {
@@ -99,7 +123,7 @@ export default function Home() {
           }
         />
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {CATEGORIES.map((c, i) => (
+          {categories.map((c, i) => (
             <Link
               key={c.id}
               to={`/materi?category=${encodeURIComponent(c.title)}`}
