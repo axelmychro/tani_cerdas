@@ -62,7 +62,6 @@ function activityLabel(type) {
     material_open: "Membuka materi",
     material_complete: "Menyelesaikan materi",
     video_complete: "Menyelesaikan video",
-    quiz_attempt: "Mengerjakan kuis"
   };
 
   return labels[type] || "Aktivitas belajar";
@@ -167,11 +166,6 @@ export default function Profil() {
     watch_seconds: 0
   };
 
-  const quizzes = progressData?.quizzes ?? {
-    attempts: 0,
-    average_score: 0
-  };
-
   const categories = progressData?.categories ?? [];
   const activities = progressData?.activities ?? [];
 
@@ -187,13 +181,6 @@ export default function Profil() {
       label: "Video selesai",
       value: videos.completed ?? 0,
       note: "Video yang sudah diselesaikan"
-    },
-    {
-      label: "Kuis dikerjakan",
-      value: quizzes.attempts ?? 0,
-      note: `Rata-rata nilai ${Math.round(
-        quizzes.average_score ?? 0
-      )}%`
     },
     {
       label: "Aktivitas terbaru",
@@ -390,7 +377,7 @@ export default function Profil() {
         </div>
       )}
 
-      <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:justify-center md:mx-auto md:max-w-4xl">
         {stats.map((stat) => (
           <div
             key={stat.label}
@@ -442,13 +429,8 @@ export default function Profil() {
               <p>🎬 Penikmat Video — menyelesaikan video pertama.</p>
             )}
 
-            {quizzes.attempts >= 1 && (
-              <p>📝 Peserta Kuis — mengerjakan kuis pertama.</p>
-            )}
-
             {materials.completed < 1 &&
-              videos.completed < 1 &&
-              quizzes.attempts < 1 && (
+              videos.completed < 1 && (
                 <p>
                   Belum ada lencana. Mulai belajar untuk mendapatkan
                   pencapaian pertama.
