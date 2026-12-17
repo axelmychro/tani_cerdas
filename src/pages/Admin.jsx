@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import RichTextEditor from "../components/RichTextEditor";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:7457"
@@ -466,7 +467,7 @@ export default function Admin() {
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <form
               onSubmit={handleCourseSubmit}
-              className="border-cream/10 bg-brand-900 space-y-4 rounded-2xl border p-6"
+              className="border-cream/10 bg-brand-900 space-y-4 rounded-2xl border p-6 lg:col-span-2"
             >
               <h2 className="text-lg font-bold">
                 {courseForm.id
@@ -483,7 +484,7 @@ export default function Admin() {
                   setCourseForm((prev) => ({
                     ...prev,
                     title,
-                    slug: prev.id ? prev.slug : toSlug(title)
+                    slug: toSlug(title)
                   }));
                 }}
                 className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
@@ -536,19 +537,21 @@ export default function Admin() {
                 }
                 className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
               />
-              <textarea
-                rows={5}
-                required
-                placeholder="Isi materi (Markdown)"
-                value={courseForm.body_markdown}
-                onChange={(e) =>
-                  setCourseForm((prev) => ({
-                    ...prev,
-                    body_markdown: e.target.value
-                  }))
-                }
-                className="border-cream/15 bg-brand-950 text-cream w-full rounded-xl border px-3.5 py-2.5 text-sm"
-              />
+              <div>
+                <label className="mb-2 block text-sm font-semibold">
+                  Isi Materi
+                </label>
+
+                <RichTextEditor
+                  value={courseForm.body_markdown}
+                  onChange={(value) =>
+                    setCourseForm((prev) => ({
+                      ...prev,
+                      body_markdown: value
+                    }))
+                  }
+                />
+              </div>
               <div className="flex gap-2">
                 <button
                   type="submit"

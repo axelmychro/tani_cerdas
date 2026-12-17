@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
 import { fetchCourseBySlug } from "../lib/content";
 import { getAuthHeaders, getAuthToken } from "../lib/auth";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
 
 const API_BASE = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:7457"
@@ -176,14 +177,31 @@ export default function MateriDetail() {
             {course.excerpt}
           </p>
         )}
-      </div>
-
-      <div className="prose prose-lg mt-8 max-w-none">
-        <ReactMarkdown>
-          {course.body_markdown || "Belum ada isi materi."}
-        </ReactMarkdown>
-      </div>
-
+      </div>    
+      <div
+        className="
+          material-content mt-8 max-w-none text-base text-gray-800
+          [&_p]:mb-5 [&_p]:leading-8
+          [&_h1]:mb-5 [&_h1]:mt-8 [&_h1]:text-3xl [&_h1]:font-bold
+          [&_h2]:mb-4 [&_h2]:mt-7 [&_h2]:text-2xl [&_h2]:font-bold
+          [&_h3]:mb-3 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold
+          [&_strong]:font-bold
+          [&_ol]:mb-6 [&_ol]:list-decimal [&_ol]:pl-7
+          [&_ul]:mb-6 [&_ul]:list-disc [&_ul]:pl-7
+          [&_li]:mb-2 [&_li]:pl-1 [&_li]:leading-8
+          [&_blockquote]:my-5 [&_blockquote]:border-l-4
+          [&_blockquote]:border-green-700 [&_blockquote]:pl-4
+        "
+        dangerouslySetInnerHTML={{
+          __html: DOMPurify.sanitize(
+            marked.parse(course.body_markdown || "Belum ada isi materi.", {
+              breaks: true,
+              gfm: true
+            }),
+            { USE_PROFILES: { html: true } }
+          )
+        }}
+      />
       <div className="mt-10 rounded-2xl border p-5">
         <h2 className="text-lg font-bold">
           Progres Belajar
