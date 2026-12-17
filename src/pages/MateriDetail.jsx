@@ -35,36 +35,42 @@ export default function MateriDetail() {
         if (!active) return;
         setCourse(data);
 
-        // Progres hanya dicatat jika pengguna sudah login.
         if (getAuthToken()) {
           try {
+            // Ambil status progres dari database.
             const progressResponse = await fetch(
-              `${API_BASE}/api/progress/material/${data.id}`,
+              `${API_BASE}/api/progress/materials/${data.id}`,
               {
                 headers: getAuthHeaders()
               }
             );
 
-            if (progressResponse.ok) {
-              const progressData = await progressResponse.json();
+            if (!progressResponse.ok) {
+              throw new Error("Gagal mengambil progres materi.");
+            }
 
-              if (active) {
-                setIsCompleted(
-                  progressData.data?.isCompleted === true
-                );
-              }
+            const progressData = await progressResponse.json();
+
+            if (active) {
+              setIsCompleted(
+                progressData.data?.isCompleted === true
+              );
             }
 
             // Catat aktivitas membuka materi.
-            await fetch(
-              `${API_BASE}/api/progress/material/${data.id}/open`,
+            const openResponse = await fetch(
+              `${API_BASE}/api/progress/materials/${data.id}/open`,
               {
                 method: "POST",
                 headers: getAuthHeaders()
               }
             );
+
+            if (!openResponse.ok) {
+              console.error("Gagal mencatat aktivitas membuka materi.");
+            }
           } catch (progressError) {
-            console.error("Gagal mencatat progres:", progressError);
+            console.error("Gagal mengambil progres:", progressError);
           }
         }
       } catch (err) {
@@ -87,7 +93,9 @@ export default function MateriDetail() {
 
   async function markAsCompleted() {
     if (!getAuthToken()) {
-      setProgressMessage("Silakan login terlebih dahulu untuk menyimpan progres.");
+      setProgressMessage(
+        "Silakan login terlebih dahulu untuk menyimpan progres."
+      );
       return;
     }
 
@@ -98,11 +106,12 @@ export default function MateriDetail() {
 
     try {
       const response = await fetch(
-        `${API_BASE}/api/progress/material/${course.id}/complete`,
+        `${API_BASE}/api/progress/materials/${course.id}/complete`,
         {
           method: "POST",
           headers: {
-            ...getAuthHeaders()
+            ...getAuthHeaders(),
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({})
         }
@@ -111,7 +120,9 @@ export default function MateriDetail() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.error || "Gagal menyimpan progres.");
+        throw new Error(
+          data.message || data.error || "Gagal menyimpan progres."
+        );
       }
 
       setIsCompleted(true);

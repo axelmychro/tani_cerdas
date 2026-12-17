@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, fetchVideos } from "../lib/content";
+import { getAuthHeaders, getAuthToken } from "../lib/auth";
+
+const API_BASE = (
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:7457"
+).replace(/\/+$/, "");
 
 function getYoutubeId(value) {
   if (!value) return "";
 
   const input = value.trim();
 
-  // Jika yang dimasukkan sudah berupa ID YouTube
   if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
     return input;
   }
@@ -32,17 +36,44 @@ function getYoutubeId(value) {
   }
 }
 
+// Memuat YouTube IFrame Player API
+function loadYouTubeAPI() {
+  return new Promise((resolve) => {
+    if (window.YT?.Player) {
+      resolve(window.YT);
+      return;
+    }
+
+    const previousCallback = window.onYouTubeIframeAPIReady;
+
+    window.onYouTubeIframeAPIReady = () => {
+      previousCallback?.();
+      resolve(window.YT);
+    };
+
+    if (!document.getElementById("youtube-iframe-api")) {
+      const script = document.createElement("script");
+      script.id = "youtube-iframe-api";
+      script.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(script);
+    }
+  });
+}
+
 export default function Video() {
   const [category, setCategory] = useState("Semua");
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [playingVideo, setPlayingVideo] = useState(null);
+  const [progressMessage, setProgressMessage] = useState("");
 
   const playerRef = useRef(null);
+  const playerHostRef = useRef(null);
 
   useEffect(() => {
     let active = true;
+
     setLoading(true);
     setError("");
     setPlayingVideo(null);
@@ -65,6 +96,143 @@ export default function Video() {
       active = false;
     };
   }, [category]);
+
+  async function saveWatchProgress(videoId, seconds) {
+    if (!getAuthToken()) return;
+
+    try {
+      await fetch(
+        `${API_BASE}/api/progress/videos/${videoId}/watch`,
+        {
+          method: "POST",
+          headers: {
+            ...getAuthHeaders(),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            watch_seconds: Math.floor(seconds)
+          })
+        }
+      );
+    } catch (err) {
+      console.error("Gagal menyimpan progres video:", err);
+    }
+  }
+
+  async function markVideoCompleted(videoId) {
+    if (!getAuthToken()) {
+      setProgressMessage(
+        "Login terlebih dahulu untuk menyimpan progres video."
+      );
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/progress/videos/${videoId}/complete`,
+        {
+          method: "POST",
+          headers: getAuthHeaders()
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Gagal menyimpan progres video."
+        );
+      }
+
+      setProgressMessage("Video berhasil diselesaikan dan progres tersimpan!");
+    } catch (err) {
+      setProgressMessage(err.message);
+    }
+  }
+
+  // Membuat pemutar YouTube dan merekam aktivitas tontonan.
+  useEffect(() => {
+    if (playingVideo === null) return;
+
+    const video = videos.find((item) => item.id === playingVideo);
+    const youtubeId = getYoutubeId(video?.youtube_id);
+
+    if (!youtubeId || !playerHostRef.current) return;
+
+    let player;
+    let interval;
+    let active = true;
+
+    async function createPlayer() {
+      try {
+        const YT = await loadYouTubeAPI();
+
+        if (!active || !playerHostRef.current) return;
+
+        player = new YT.Player(playerHostRef.current, {
+          videoId: youtubeId,
+          playerVars: {
+            autoplay: 1,
+            rel: 0,
+            playsinline: 1
+          },
+          events: {
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.PLAYING) {
+                setProgressMessage("");
+
+                clearInterval(interval);
+
+                interval = setInterval(() => {
+                  const seconds = player.getCurrentTime?.();
+
+                  if (Number.isFinite(seconds)) {
+                    saveWatchProgress(playingVideo, seconds);
+                  }
+                }, 5000);
+              }
+
+              if (event.data === YT.PlayerState.PAUSED) {
+                clearInterval(interval);
+
+                const seconds = player.getCurrentTime?.();
+
+                if (Number.isFinite(seconds)) {
+                  saveWatchProgress(playingVideo, seconds);
+                }
+              }
+
+              if (event.data === YT.PlayerState.ENDED) {
+                clearInterval(interval);
+
+                const seconds = player.getDuration?.();
+
+                if (Number.isFinite(seconds)) {
+                  saveWatchProgress(playingVideo, seconds);
+                }
+
+                markVideoCompleted(playingVideo);
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.error("Gagal memuat pemutar YouTube:", err);
+        setProgressMessage("Pemutar video gagal dimuat.");
+      }
+    }
+
+    createPlayer();
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+
+      if (player?.destroy) {
+        player.destroy();
+      }
+    };
+  }, [playingVideo, videos]);
 
   function openFullscreen() {
     if (playerRef.current?.requestFullscreen) {
@@ -134,18 +302,17 @@ export default function Video() {
                   className="relative aspect-video bg-black"
                 >
                   {isPlaying && youtubeId ? (
-                    <iframe
+                    <div
+                      ref={playerHostRef}
                       className="h-full w-full"
-                      src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
-                      title={vid.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allowFullScreen
                     />
                   ) : youtubeId ? (
                     <button
                       type="button"
-                      onClick={() => setPlayingVideo(vid.id)}
+                      onClick={() => {
+                        setProgressMessage("");
+                        setPlayingVideo(vid.id);
+                      }}
                       className="group relative h-full w-full"
                       aria-label={`Putar video ${vid.title}`}
                     >
@@ -206,6 +373,12 @@ export default function Video() {
                         Tutup video
                       </button>
                     </div>
+                  )}
+
+                  {isPlaying && progressMessage && (
+                    <p className="mt-3 text-sm text-green-700">
+                      {progressMessage}
+                    </p>
                   )}
 
                   {youtubeId && (
