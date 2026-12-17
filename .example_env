@@ -1,1 +1,4 @@
 VITE_API_URL=http://localhost:7457
+ADMIN_NAME=admin123
+ADMIN_EMAIL=admin@adm.in
+ADMIN_PASSWORD=admin123
