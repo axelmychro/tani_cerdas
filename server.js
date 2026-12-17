@@ -1,7 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import database from "./database.js";
-
+import progressRoutes from "./routes/progress.js";
 import authRoutes from "./routes/auth.js";
 import coursesRoutes from "./routes/courses.js";
 import videosRoutes from "./routes/videos.js";
@@ -33,6 +33,7 @@ await fastify.register(coursesRoutes, { database });
 await fastify.register(videosRoutes, { database });
 await fastify.register(categoriesRoutes, { database });
 await fastify.register(statsRoutes, { database });
+await fastify.register(progressRoutes, { database });
 
 fastify.get("/", function (request, reply) {
   reply.send({ environment: isDevEnv ? "development" : "production" });

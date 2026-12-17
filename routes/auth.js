@@ -1,3 +1,4 @@
+
 import crypto from "node:crypto";
 
 function hashPassword(password) {
@@ -20,9 +21,7 @@ function verifyPassword(password, storedHash) {
 const ALLOWED_ROLES = new Set(["admin", "penyuluh", "petani"]);
 
 function normalizeRole(role) {
-  const val = String(role ?? "petani")
-    .trim()
-    .toLowerCase();
+  const val = String(role ?? "petani").trim().toLowerCase();
   if (val === "pengguna") return "petani";
   return ALLOWED_ROLES.has(val) ? val : "petani";
 }
@@ -38,6 +37,57 @@ function toPublicUser(row) {
   };
 }
 
+function createSession(database, userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+  const expiresAt = new Date(
+    Date.now() + 7 * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  database
+    .prepare(
+      `INSERT INTO user_sessions (user_id, token_hash, expires_at)
+       VALUES (?, ?, ?)`
+    )
+    .run(userId, tokenHash, expiresAt);
+
+  return token;
+}
+
+export function authenticateRequest(database, request, reply) {
+  const authorization = request.headers.authorization || "";
+  const [scheme, token] = authorization.split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    reply.code(401).send({ error: "Silakan login terlebih dahulu." });
+    return;
+  }
+
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+  const session = database
+    .prepare(
+      `SELECT users.id, users.name, users.email, users.role,
+              user_sessions.expires_at
+       FROM user_sessions
+       JOIN users ON users.id = user_sessions.user_id
+       WHERE user_sessions.token_hash = ?`
+    )
+    .get(tokenHash);
+
+  if (!session || new Date(session.expires_at).getTime() <= Date.now()) {
+    database
+      .prepare("DELETE FROM user_sessions WHERE token_hash = ?")
+      .run(tokenHash);
+
+    reply.code(401).send({ error: "Sesi tidak valid atau sudah kedaluwarsa." });
+    return;
+  }
+
+  request.user = toPublicUser(session);
+}
+
 export default async function authRoutes(fastify, options) {
   const { database } = options;
 
@@ -45,18 +95,19 @@ export default async function authRoutes(fastify, options) {
     const { name, email, password } = request.body ?? {};
 
     if (!name || !email || !password) {
-      return reply
-        .code(400)
-        .send({ error: "Nama, email, dan kata sandi wajib diisi." });
+      return reply.code(400).send({
+        error: "Nama, email, dan kata sandi wajib diisi."
+      });
     }
 
     if (String(password).length < 8) {
-      return reply.code(400).send({ error: "Kata sandi minimal 8 karakter." });
+      return reply.code(400).send({
+        error: "Kata sandi minimal 8 karakter."
+      });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const cleanName = String(name).trim();
-    const safeRole = "petani";
 
     const existing = database
       .prepare("SELECT id FROM users WHERE email = ?")
@@ -69,27 +120,24 @@ export default async function authRoutes(fastify, options) {
     }
 
     const passwordHash = hashPassword(String(password));
+
     const info = database
       .prepare(
         `INSERT INTO users (name, email, password_hash, role)
-         VALUES (?, ?, ?, ?)`
+         VALUES (?, ?, ?, 'petani')`
       )
-      .run(cleanName, normalizedEmail, passwordHash, safeRole);
+      .run(cleanName, normalizedEmail, passwordHash);
 
     const created = database
-      .prepare(
-        "SELECT id, name, email, role, created_at FROM users WHERE id = ?"
-      )
+      .prepare("SELECT * FROM users WHERE id = ?")
       .get(info.lastInsertRowid);
 
-    const pendingVerification = safeRole === "penyuluh";
+    const token = createSession(database, created.id);
 
     return reply.code(201).send({
-      user: {
-        ...toPublicUser(created),
-        status: pendingVerification ? "menunggu_verifikasi" : "aktif"
-      },
-      pendingVerification
+      user: toPublicUser(created),
+      token,
+      pendingVerification: false
     });
   });
 
@@ -107,12 +155,13 @@ export default async function authRoutes(fastify, options) {
     const { email, password } = request.body ?? {};
 
     if (!email || !password) {
-      return reply
-        .code(400)
-        .send({ error: "Email dan kata sandi wajib diisi." });
+      return reply.code(400).send({
+        error: "Email dan kata sandi wajib diisi."
+      });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
+
     const userRow = database
       .prepare(
         "SELECT id, name, email, password_hash, role FROM users WHERE email = ?"
@@ -120,12 +169,31 @@ export default async function authRoutes(fastify, options) {
       .get(normalizedEmail);
 
     if (!userRow || !verifyPassword(String(password), userRow.password_hash)) {
-      return reply
-        .code(401)
-        .send({ error: "Email atau kata sandi tidak sesuai." });
+      return reply.code(401).send({
+        error: "Email atau kata sandi tidak sesuai."
+      });
     }
 
-    return reply.send({ user: toPublicUser(userRow) });
+    const token = createSession(database, userRow.id);
+
+    return reply.send({
+      user: toPublicUser(userRow),
+      token
+    });
+  });
+
+  fastify.post("/api/auth/logout", function (request, reply) {
+    authenticateRequest(database, request, reply);
+    if (reply.sent) return;
+
+    const token = request.headers.authorization.split(" ")[1];
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+
+    database
+      .prepare("DELETE FROM user_sessions WHERE token_hash = ?")
+      .run(tokenHash);
+
+    return reply.send({ loggedOut: true });
   });
 
   fastify.delete("/api/auth/account", function (request, reply) {
@@ -138,14 +206,15 @@ export default async function authRoutes(fastify, options) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
+
     const userRow = database
       .prepare("SELECT id, password_hash FROM users WHERE email = ?")
       .get(normalizedEmail);
 
     if (!userRow || !verifyPassword(String(password), userRow.password_hash)) {
-      return reply
-        .code(401)
-        .send({ error: "Email atau kata sandi tidak sesuai." });
+      return reply.code(401).send({
+        error: "Email atau kata sandi tidak sesuai."
+      });
     }
 
     database.prepare("DELETE FROM users WHERE id = ?").run(userRow.id);
