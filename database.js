@@ -14,7 +14,7 @@ const database = new DatabaseSync(`${localPackage.name}.db`, {
 database.exec("PRAGMA foreign_keys = ON;");
 
 const schemaSql = fs.readFileSync(
-  new URL("./schema.sql", import.meta.url),
+  new URL("./sql/schema.sql", import.meta.url),
   "utf8"
 );
 database.exec(schemaSql);
